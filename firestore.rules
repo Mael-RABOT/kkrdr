@@ -80,7 +80,7 @@ service cloud.firestore {
       return d.keys().hasAll(['userId', 'at', 'type', 'size', 'place', 'createdAt'])
         && d.keys().hasOnly(['userId', 'at', 'type', 'size', 'place', 'placeNote',
                              'duration', 'rating', 'color', 'note', 'createdAt', 'votes', 'perfect', 'commentCount',
-                             'photo', 'gif', 'sound'])
+                             'photo', 'gif', 'sound', 'country'])
         && d.at is timestamp
         // Generous margin: a phone clock or time zone set wrong must not block logging (the app checks too).
         && d.at <= request.time + duration.value(1, 'd')
@@ -88,6 +88,7 @@ service cloud.firestore {
         && d.size in ['S', 'M', 'L', 'XL']
         && d.place in ['home', 'work', 'friends', 'public', 'other']
         && optString(d, 'placeNote', 60)
+        && (!('country' in d) || (d.country is string && d.country.matches('[A-Z]{2}')))
         && optString(d, 'note', 280)
         && optIntRange(d, 'duration', 0, 180)
         && optIntRange(d, 'rating', 1, 5)
@@ -162,6 +163,17 @@ service cloud.firestore {
         && request.resource.data.img is bytes
         && request.resource.data.img.size() <= 60000
         && request.resource.data.type in ['image/webp', 'image/jpeg']
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if (valid() && sess().userId == userId) || isAdmin();
+    }
+
+    // Countries a user pooped in before kkrdr, for their map (no points). Written only by its owner.
+    match /countries/{userId} {
+      allow read: if valid();
+      allow create, update: if valid() && sess().userId == userId
+        && request.resource.data.keys().hasOnly(['codes', 'updatedAt'])
+        && request.resource.data.codes is list
+        && request.resource.data.codes.size() <= 250
         && request.resource.data.updatedAt == request.time;
       allow delete: if (valid() && sess().userId == userId) || isAdmin();
     }

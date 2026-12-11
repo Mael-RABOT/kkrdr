@@ -1,11 +1,17 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { countryName, flag, isCountry, recentCountries } from '../countries';
 import type { MediaChange, NewPoop } from '../data';
 import { useDialogs } from '../dialogs';
 import { fmtNum, toLocalInput } from '../format';
 import { baseScore } from '../game';
-import { useT, type Key } from '../i18n';
+import { useFeed } from '../feed';
+import { useI18n, useT, type Key } from '../i18n';
+import { usePoops } from '../poops';
+import { readPref, writePref } from '../prefs';
+import { useSession } from '../session';
 import { PLACE_IDS, SIZE_IDS, type Color, type Place, type Poop, type Size } from '../types';
 import ColorPicker from './ColorPicker';
+import CountryPicker from './CountryPicker';
 import PictureField, { initialAttachment, type Attachment } from './PictureField';
 import SoundField, { initialSound, type SoundValue } from './SoundField';
 import Segmented from './Segmented';
@@ -34,6 +40,10 @@ export default function PoopForm({ initial, submitLabel, onSave, footer }: Props
   const [size, setSize] = useState<Size | undefined>(initial?.size ?? 'M');
   const [place, setPlace] = useState<Place | undefined>(initial?.place ?? 'home');
   const [placeNote, setPlaceNote] = useState(initial?.placeNote ?? '');
+  // A new entry starts in the last country picked on this device.
+  const [country, setCountry] = useState<string | undefined>(() => (initial ? initial.country : (readPref('country') ?? undefined)));
+  const [pickingCountry, setPickingCountry] = useState(false);
+  const countries = useCountryChoices(country);
   const [duration, setDuration] = useState(initial?.duration != null ? String(initial.duration) : '');
   const [rating, setRating] = useState<number | undefined>(initial?.rating);
   const [color, setColor] = useState<Color | undefined>(initial?.color);
@@ -57,6 +67,7 @@ export default function PoopForm({ initial, submitLabel, onSave, footer }: Props
     const mins = duration.trim() ? Number(duration.replace(',', '.')) : undefined;
     if (mins !== undefined && !Number.isFinite(mins)) return setError(t('log.invalidDuration'));
     setBusy(true);
+    if (!initial && isCountry(country)) writePref('country', country);
     // The current photo goes when it is removed or replaced by a GIF.
     const photo = attachment.kind === 'photo' ? attachment.photo : attachment.kind === 'current' || !initial?.photo ? undefined : null;
     const recorded = sound.kind === 'new' ? sound.sound : sound.kind === 'current' || !initial?.sound ? undefined : null;
@@ -67,6 +78,7 @@ export default function PoopForm({ initial, submitLabel, onSave, footer }: Props
       size,
       place,
       placeNote: placeNote.trim() || undefined,
+      country: isCountry(country) ? country : undefined,
       duration: mins !== undefined ? Math.min(180, Math.max(0, Math.round(mins))) : undefined,
       rating: perfect ? 5 : rating,
       color,
@@ -153,6 +165,30 @@ export default function PoopForm({ initial, submitLabel, onSave, footer }: Props
               placeholder={t('log.whereExactly')}
             />
           </div>
+          <div>
+            <span className="label">{t('log.country')}</span>
+            <div className="country-chips">
+              {countries.map((c) => (
+                <button type="button" key={c.code} className={c.code === country ? 'on' : ''} aria-pressed={c.code === country} onClick={() => setCountry(c.code === country ? undefined : c.code)}>
+                  {flag(c.code)} {c.name}
+                </button>
+              ))}
+              <button type="button" onClick={() => setPickingCountry(true)}>
+                {t('log.countryOther')}
+              </button>
+            </div>
+            {pickingCountry && (
+              <CountryPicker
+                title={t('log.country')}
+                selected={country ? [country] : []}
+                onDone={([c]) => {
+                  setCountry(c);
+                  setPickingCountry(false);
+                }}
+                onClose={() => setPickingCountry(false)}
+              />
+            )}
+          </div>
         </section>
 
         <section className="card form-extras">
@@ -192,4 +228,21 @@ export default function PoopForm({ initial, submitLabel, onSave, footer }: Props
       {footer && <div className="form-footer">{footer}</div>}
     </form>
   );
+}
+
+/**
+ * The country chips: the latest ones used, and the picked one. From the full history once it is
+ * loaded, the feed's entries until then (the log page does not load the whole history).
+ */
+function useCountryChoices(current: string | undefined) {
+  const { lang } = useI18n();
+  const { me } = useSession();
+  const { poops: history } = usePoops(false);
+  const { poops: feed } = useFeed();
+  const recent = useMemo(() => recentCountries(history ?? feed ?? [], me?.id ?? '', 4), [history, feed, me?.id]);
+  const last = readPref('country');
+  // A stable order, so a chip does not move when picked; one from "Other…" goes first.
+  const codes = [...new Set([...recent, last].filter(isCountry))].slice(0, 4);
+  if (isCountry(current) && !codes.includes(current)) codes.unshift(current);
+  return codes.map((code) => ({ code, name: countryName(code, lang) }));
 }

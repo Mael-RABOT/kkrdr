@@ -73,6 +73,9 @@ export default function Profile() {
                 ✨ {t('wrap.open')} ›
               </Link>
             )}
+            <Link to={`${profilePath(id)}/map`} className="pill shop-link">
+              🌍 {t('map.open')} ›
+            </Link>
           </span>
           <UserTitle userId={id} />
           {p && <LevelBar level={p.level} xp={p.xp} />}

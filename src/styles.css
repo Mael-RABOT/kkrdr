@@ -3589,3 +3589,119 @@ html:has(.poop-detail[open]) body {
   font-size: 1.6rem;
   font-weight: 800;
 }
+
+/* ---- countries: form chips, picker, map ---- */
+.country-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.country-chips button {
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--bg);
+  font-weight: 700;
+}
+.country-chips button.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.country-picker[open] {
+  display: flex;
+  flex-direction: column;
+}
+.country-list,
+.map-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.country-list {
+  margin-top: 10px;
+  max-height: min(55dvh, 420px);
+  overflow-y: auto;
+}
+.country-list button,
+.map-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+  color: var(--text);
+}
+.country-list button.on,
+.map-list li.picked button {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+.country-flag {
+  font-size: 1.3rem;
+  line-height: 1;
+}
+.country-check {
+  margin-left: auto;
+}
+.map-list-name {
+  flex: 1;
+  min-width: 0;
+}
+.map-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.map-count,
+.map-picked,
+.map-legend {
+  margin: 0;
+}
+.world-map {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.world-map path {
+  fill: var(--accent-soft);
+  stroke: var(--border);
+  stroke-width: 0.6;
+  cursor: pointer;
+}
+.world-map path.before {
+  fill: color-mix(in srgb, var(--accent) 45%, var(--surface));
+}
+.world-map path.visited {
+  fill: var(--accent);
+}
+.world-map path.picked {
+  fill: var(--accent-2);
+}
+.map-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+.map-key {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  margin-left: 6px;
+}
+.map-key.visited {
+  background: var(--accent);
+}
+.map-key.before {
+  background: color-mix(in srgb, var(--accent) 45%, var(--surface));
+}
+.map-edit {
+  align-self: flex-start;
+}

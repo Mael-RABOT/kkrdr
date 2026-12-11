@@ -1,6 +1,13 @@
 /** What changed in each version, newest first. Written by hand at each release. */
 export const CHANGELOG: { version: string; items: { en: string; fr: string }[] }[] = [
   {
+    version: '1.16.0',
+    items: [
+      { en: 'Poop map: pick the country when you log, and see on a world map every country you pooped in. Open it from any profile.', fr: 'Carte caca : choisis le pays en enregistrant, et vois sur une carte du monde tous les pays où tu as fait caca. Accès depuis n’importe quel profil.' },
+      { en: 'Add the countries you pooped in before kkrdr to your map. Just for fun: no points.', fr: 'Ajoute à ta carte les pays où tu as fait caca avant kkrdr. Juste pour le fun : pas de points.' },
+    ],
+  },
+  {
     version: '1.15.0',
     items: [
       { en: 'Monthly wrap: your month card by card (count, streak, points, texture, favourite time and place, fans, poop soulmate…), each one against the others. Open it from Top › Month or your profile.', fr: 'Bilan du mois : ton mois carte par carte (nombre, série, points, texture, heure et lieu préférés, fans, âme sœur du caca…), chacune face aux autres. Accès depuis Top › Mois ou ton profil.' },

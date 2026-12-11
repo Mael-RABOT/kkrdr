@@ -73,6 +73,13 @@ describe('as a regular user', () => {
     await assertFails(setDoc(doc(db('dev1'), 'poops/x'), poop('bob', { color: 'purple' })));
     await assertSucceeds(setDoc(doc(db('dev1'), 'poops/x'), poop('bob', { rating: 5, duration: 3, color: 'green', note: 'ok' })));
   });
+  it('accepts a country only as a two-letter code', async () => {
+    await assertSucceeds(setDoc(doc(db('dev1'), 'poops/c1'), poop('bob', { country: 'FR' })));
+    await assertFails(setDoc(doc(db('dev1'), 'poops/c2'), poop('bob', { country: 'fra' })));
+    await assertFails(setDoc(doc(db('dev1'), 'poops/c3'), poop('bob', { country: 'fr' })));
+    await assertFails(setDoc(doc(db('dev1'), 'poops/c4'), poop('bob', { country: 250 })));
+    await assertSucceeds(updateDoc(doc(db('dev1'), 'poops/c1'), { country: deleteField() }));
+  });
   it('accepts a Perfect only as type 4 rated 5', async () => {
     await assertSucceeds(setDoc(doc(db('dev1'), 'poops/p1'), poop('bob', { type: 4, rating: 5, perfect: true })));
     await assertFails(setDoc(doc(db('dev1'), 'poops/p2'), poop('bob', { type: 3, rating: 5, perfect: true })));
@@ -228,6 +235,28 @@ describe('avatars', () => {
   });
   it('is not readable without a valid session', async () => {
     await assertFails(getDoc(doc(db('nobody'), 'avatars/bob')));
+  });
+});
+
+describe('countries from before kkrdr', () => {
+  beforeEach(() => link('dev1', 'bobkey', 'bob'));
+  const list = (codes: unknown = ['FR', 'JP']) => ({ codes, updatedAt: serverTimestamp() });
+
+  it('lets you set, replace and remove only your own list', async () => {
+    await assertSucceeds(setDoc(doc(db('dev1'), 'countries/bob'), list()));
+    await assertSucceeds(setDoc(doc(db('dev1'), 'countries/bob'), list([])));
+    await assertSucceeds(getDoc(doc(db('dev1'), 'countries/bob')));
+    await assertFails(setDoc(doc(db('dev1'), 'countries/alice'), list()));
+    await assertSucceeds(deleteDoc(doc(db('dev1'), 'countries/bob')));
+  });
+  it('rejects a bad list or extra fields', async () => {
+    await assertFails(setDoc(doc(db('dev1'), 'countries/bob'), list('FR')));
+    await assertFails(setDoc(doc(db('dev1'), 'countries/bob'), list(Array(251).fill('FR'))));
+    await assertFails(setDoc(doc(db('dev1'), 'countries/bob'), { ...list(), points: 10 }));
+    await assertFails(setDoc(doc(db('dev1'), 'countries/bob'), { codes: ['FR'] }));
+  });
+  it('is not readable without a valid session', async () => {
+    await assertFails(getDoc(doc(db('nobody'), 'countries/bob')));
   });
 });
 

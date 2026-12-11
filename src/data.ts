@@ -95,7 +95,7 @@ export function addPoop(userId: string, p: NewPoop, media: MediaChange = {}) {
   return batch.commit();
 }
 
-const OPTIONAL = ['placeNote', 'duration', 'rating', 'color', 'note', 'perfect', 'gif'] as const;
+const OPTIONAL = ['placeNote', 'country', 'duration', 'rating', 'color', 'note', 'perfect', 'gif'] as const;
 
 /**
  * Owner edit: every field is rewritten, empty optional ones removed. Votes, author and createdAt stay.
@@ -331,6 +331,20 @@ export function wearTitle(userId: string, id: string | null) {
   return updateDoc(doc(titles, userId), { worn: id ?? deleteField() });
 }
 
+// ---- countries from before kkrdr ----
+
+/** countries/{userId}: { codes }, the countries a user pooped in before the app. */
+const countries = collection(db, 'countries');
+
+/** Everyone's countries from before kkrdr, by user id, live. */
+export function subscribeCountries(cb: (m: Map<string, string[]>) => void, onError: (e: Error) => void) {
+  return onSnapshot(countries, (snap) => cb(new Map(snap.docs.map((d) => [d.id, (d.data().codes as string[]) ?? []]))), onError);
+}
+
+export function setPastCountries(userId: string, codes: string[]) {
+  return setDoc(doc(countries, userId), { codes: [...new Set(codes)].sort(), updatedAt: serverTimestamp() });
+}
+
 // ---- avatars ----
 
 const avatars = collection(db, 'avatars');
@@ -484,6 +498,7 @@ export async function removeUser(userId: string) {
     ...userKeys.map((k) => doc(keys, k)),
     doc(avatars, userId),
     doc(titles, userId),
+    doc(countries, userId),
     doc(users, userId),
   ];
   for (let i = 0; i < refs.length; i += 450) {

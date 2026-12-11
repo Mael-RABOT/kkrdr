@@ -19,6 +19,8 @@ export interface Poop {
   size: Size;
   place: Place;
   placeNote?: string;
+  /** Country, ISO 3166-1 alpha-2 ("FR"). For the map only: it gives no points. */
+  country?: string;
   duration?: number;
   rating?: number;
   /** Just for the record, no effect on the score. */

@@ -1,7 +1,9 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useDialogs } from './dialogs';
 import { useT } from './i18n';
 import { AvatarsProvider } from './avatars';
+import { CountriesProvider } from './countriesProvider';
 import { FeedProvider } from './feed';
 import { resetLocalData } from './firebase';
 import { NotificationsProvider } from './notifications';
@@ -9,7 +11,7 @@ import { PoopsProvider } from './poops';
 import { ReportsProvider } from './reportsProvider';
 import { TitlesProvider } from './titlesProvider';
 import { useSession } from './session';
-import Spinner from './components/Spinner';
+import Spinner, { PageSpinner } from './components/Spinner';
 import TabBar from './components/TabBar';
 import Welcome from './pages/Welcome';
 import Feed from './pages/Feed';
@@ -22,7 +24,11 @@ import Shop from './pages/Shop';
 import Wrap from './pages/Wrap';
 import Admin from './pages/Admin';
 
+// The map's shapes and drawing code load only when it is opened.
+const CountryMap = lazy(() => import('./pages/CountryMap'));
+
 export default function App() {
+  const t = useT();
   const { status, slow, me } = useSession();
   const location = useLocation();
   const hasKeyParam = new URLSearchParams(location.search).has('key');
@@ -42,25 +48,35 @@ export default function App() {
       <PoopsProvider>
         <ReportsProvider>
           <TitlesProvider>
-            <AvatarsProvider>
-              <NotificationsProvider>
-                <main className="page">
-                  <Routes>
-                    <Route path="/" element={<Feed />} />
-                    <Route path="/new" element={<NewPoop />} />
-                    <Route path="/edit/:id" element={<EditPoop />} />
-                    <Route path="/top" element={<Top />} />
-                    <Route path="/stats" element={<Stats />} />
-                    <Route path="/u/:name" element={<Profile />} />
-                    <Route path="/shop" element={<Shop />} />
-                    <Route path="/wrap/:month?" element={<Wrap />} />
-                    {me?.admin && <Route path="/admin" element={<Admin />} />}
-                    <Route path="*" element={<Navigate to="/" replace />} />
-                  </Routes>
-                </main>
-                <TabBar />
-              </NotificationsProvider>
-            </AvatarsProvider>
+            <CountriesProvider>
+              <AvatarsProvider>
+                <NotificationsProvider>
+                  <main className="page">
+                    <Routes>
+                      <Route path="/" element={<Feed />} />
+                      <Route path="/new" element={<NewPoop />} />
+                      <Route path="/edit/:id" element={<EditPoop />} />
+                      <Route path="/top" element={<Top />} />
+                      <Route path="/stats" element={<Stats />} />
+                      <Route path="/u/:name" element={<Profile />} />
+                      <Route
+                        path="/u/:name/map"
+                        element={
+                          <Suspense fallback={<PageSpinner label={t('common.loading')} />}>
+                            <CountryMap />
+                          </Suspense>
+                        }
+                      />
+                      <Route path="/shop" element={<Shop />} />
+                      <Route path="/wrap/:month?" element={<Wrap />} />
+                      {me?.admin && <Route path="/admin" element={<Admin />} />}
+                      <Route path="*" element={<Navigate to="/" replace />} />
+                    </Routes>
+                  </main>
+                  <TabBar />
+                </NotificationsProvider>
+              </AvatarsProvider>
+            </CountriesProvider>
           </TitlesProvider>
         </ReportsProvider>
       </PoopsProvider>
